@@ -6,7 +6,8 @@ What changes on the Agama ISO (everything else, including BIOS, UEFI/Secure Boot
   - /geckoharbor.json, an Agama profile: the MicroOS product; the GeckoHarbor repository added by Agama itself,
     trusted only with the GeckoHarbor signing key's fingerprint; microos-nas (and curl, smartmontools) installed by
     Agama like any package; a small post-install step without network access (keep the repository on the new system,
-    turn the NAS service on, show the address to open on the login screen).
+    turn the NAS service on, name it geckoharbor instead of the installer's "agama", show the address to open on
+    the login screen).
   - Agama's product: in the live system, GeckoHarbor (openSUSE's MicroOS product with GeckoHarbor's name, description
     and icon) replaces the openSUSE products, so Agama shows and selects GeckoHarbor by itself.
   - /boot/grub2/grub.cfg: the ISO's own boot menu, adjusted: the install entries are named GeckoHarbor and load the
@@ -91,6 +92,10 @@ cat > "$key" <<'KEY'
 rpm --import "$key"
 rpm -q microos-nas >/dev/null
 systemctl enable microos-nas.service
+# the NAS's name: geckoharbor instead of the installer's own (agama) or none; a name chosen during the install stays.
+# Change it later in GeckoHarbor (Admin > System name), for example when there are several NAS on the network.
+name=$(tr -d '[:space:]' < /etc/hostname 2>/dev/null || true)
+case "$name" in ""|agama|localhost|localhost.localdomain|install) echo geckoharbor > /etc/hostname ;; esac
 install -d /etc/issue.d
 printf '%s\\n\\n' 'GeckoHarbor is installed. Open https://\\4:5443 in a browser to set up this NAS.' > /etc/issue.d/90-geckoharbor.issue
 """
