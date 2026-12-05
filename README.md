@@ -19,12 +19,14 @@ is ready to set up in a browser when it starts.
    gpg --import GeckoHarbor-signing-key.asc
    gpg --verify GeckoHarbor-x86_64.iso.sha256.asc GeckoHarbor-x86_64.iso.sha256
    ```
-2. Write it to a USB stick (everything on the stick is erased), for example:
-a. Impression: open Impression, select the USB, Select the GeckoHarbor ISO. Create.
-b. [Fedora Media Writer](https://fedoraproject.org/workstation/download), balenaEtcher, or on
-c. Linux CLI:
-   `sudo dd if=GeckoHarbor-x86_64.iso of=/dev/sdX bs=4M status=progress oflag=sync`
-   (replace `sdX` with the stick, not a disk).
+2. Write it to a USB stick (everything on the stick is erased), for example with:
+   - **Impression:** open Impression, select the USB stick, select the GeckoHarbor ISO, and click **Create**.
+   - **[Fedora Media Writer](https://fedoraproject.org/workstation/download)** or **balenaEtcher**.
+   - **The Linux command line** (replace `sdX` with the stick, not a disk):
+     ```
+     sudo dd if=GeckoHarbor-x86_64.iso of=/dev/sdX bs=4M status=progress oflag=sync
+     ```
+
    It also works as a virtual CD in Proxmox, VirtualBox or virt-manager.
 3. Start the computer from the stick and choose **Install GeckoHarbor**. Nothing is installed until you choose the
    disk, set the password and click **Install**: the disk you choose is erased.
