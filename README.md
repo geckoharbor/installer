@@ -19,8 +19,10 @@ is ready to set up in a browser when it starts.
    gpg --import GeckoHarbor-signing-key.asc
    gpg --verify GeckoHarbor-x86_64.iso.sha256.asc GeckoHarbor-x86_64.iso.sha256
    ```
-2. Write it to a USB stick (everything on the stick is erased), for example with
-   [Fedora Media Writer](https://fedoraproject.org/workstation/download), balenaEtcher, or on Linux:
+2. Write it to a USB stick (everything on the stick is erased), for example:
+a. Impression: open Impression, select the USB, Select the GeckoHarbor ISO. Create.
+b. [Fedora Media Writer](https://fedoraproject.org/workstation/download), balenaEtcher, or on
+c. Linux CLI:
    `sudo dd if=GeckoHarbor-x86_64.iso of=/dev/sdX bs=4M status=progress oflag=sync`
    (replace `sdX` with the stick, not a disk).
    It also works as a virtual CD in Proxmox, VirtualBox or virt-manager.
@@ -28,8 +30,6 @@ is ready to set up in a browser when it starts.
    disk, set the password and click **Install**: the disk you choose is erased.
 4. When it is done, remove the stick and restart. Open `https://<the NAS's address>:5443` in a browser to set up the
    NAS. The address is shown on the NAS's screen.
-
-**RAID is NOT a backup.** Keep a copy of important files somewhere else.
 
 ## What is changed on openSUSE's installer
 
