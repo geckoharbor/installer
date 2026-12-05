@@ -9,7 +9,9 @@ What changes on the Agama ISO (everything else, including BIOS, UEFI/Secure Boot
     turn the NAS service on, name it geckoharbor instead of the installer's "agama", show the address to open on
     the login screen).
   - Agama's product: in the live system, GeckoHarbor (openSUSE's MicroOS product with GeckoHarbor's name, description
-    and icon) replaces the openSUSE products, so Agama shows and selects GeckoHarbor by itself.
+    and icon) replaces the openSUSE products, so Agama shows and selects GeckoHarbor by itself; the live system is
+    named geckoharbor, so Agama's System name is geckoharbor (not the temporary "agama"), also on the network
+    (geckoharbor.local for a remote install).
   - /boot/grub2/grub.cfg: the ISO's own boot menu, adjusted: the install entries are named GeckoHarbor and load the
     profile (inst.auto=label://<the ISO's volume name>/geckoharbor.json); inst.install=0 so nothing is installed
     until someone chooses the disk, sets the password and clicks Install; inst.finish=stop so it doesn't reboot
@@ -116,6 +118,7 @@ BOOT_OPTIONS = "inst.install=0 inst.finish=stop"
 PRODUCTS_DIR = "/usr/share/agama/products.d"
 LOGOS_DIR = "/usr/share/agama/web_ui/assets/logos"
 PRODUCT_ID = "GeckoHarbor"
+HOSTNAME = "geckoharbor"         # the live system's name, so Agama's System name is geckoharbor (not "agama")
 PRODUCT_DESCRIPTION = ("A free, open-source NAS for your home or office: openSUSE MicroOS with GeckoHarbor. Pools of "
                        "disks with snapshots, file sharing, backups and apps, all set up in a browser. MicroOS "
                        "updates itself safely: every update is a new snapshot you can go back to.")
@@ -180,24 +183,31 @@ def add_product(base, work):
     run([dbg, "-R", f"dump -p {PRODUCTS_DIR}/microos.yaml {work / 'microos.yaml'}", str(rootfs)])
     (work / "geckoharbor.yaml").write_text(product_yaml((work / "microos.yaml").read_text()))
     (work / "GeckoHarbor.svg").write_text(LOGO_SVG)
+    (work / "hostname").write_text(HOSTNAME + "\n")
     cmds = [f"cd {PRODUCTS_DIR}"] + [f"rm {o}" for o in others] + [
         f"write {work / 'geckoharbor.yaml'} geckoharbor.yaml",
         "sif geckoharbor.yaml mode 0100644", "sif geckoharbor.yaml uid 0", "sif geckoharbor.yaml gid 0",
         f"cd {LOGOS_DIR}", f"write {work / 'GeckoHarbor.svg'} GeckoHarbor.svg",
-        "sif GeckoHarbor.svg mode 0100644", "sif GeckoHarbor.svg uid 0", "sif GeckoHarbor.svg gid 0"]
+        "sif GeckoHarbor.svg mode 0100644", "sif GeckoHarbor.svg uid 0", "sif GeckoHarbor.svg gid 0",
+        # the live system's own name: Agama shows it under System (instead of the temporary "agama") and keeps it
+        "cd /etc", "rm hostname", f"write {work / 'hostname'} hostname",
+        "sif hostname mode 0100644", "sif hostname uid 0", "sif hostname gid 0"]
     (work / "debugfs.cmd").write_text("\n".join(cmds) + "\n")
     run([dbg, "-w", "-f", str(work / "debugfs.cmd"), str(rootfs)])
     after = run([dbg, "-R", f"ls -p {PRODUCTS_DIR}", str(rootfs)]).stdout
     names = [l.split("/")[5] for l in after.splitlines() if l.count("/") >= 6 and l.split("/")[5].endswith(".yaml")]
     if names != ["geckoharbor.yaml"]:
         raise SystemExit(f"The live system's products are {names}, not just geckoharbor.yaml")
+    if run([dbg, "-R", "cat /etc/hostname", str(rootfs)]).stdout.strip() != HOSTNAME:
+        raise SystemExit("The live system's /etc/hostname couldn't be set")
     fsck = subprocess.run([shutil.which("e2fsck") or "/sbin/e2fsck", "-fn", str(rootfs)], capture_output=True, text=True)
     if fsck.returncode != 0:
         raise SystemExit("The changed live system failed its file system check:\n" + fsck.stdout[-2000:])
     sq_new = work / "squashfs.img"
     run(["mksquashfs", str(tree), str(sq_new), "-comp", comp, "-b", block, "-all-root", "-noappend", "-no-progress", "-quiet"])
     shutil.rmtree(tree)
-    print(f"Agama: GeckoHarbor is the only product ({', '.join(o[:-5] for o in others)} removed); live system packed again ({comp})")
+    print(f"Agama: GeckoHarbor is the only product ({', '.join(o[:-5] for o in others)} removed); the system name is "
+          f"{HOSTNAME}; live system packed again ({comp})")
     return sq_new
 
 
