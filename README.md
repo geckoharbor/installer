@@ -34,7 +34,9 @@ c. Linux CLI:
 ## What is changed on openSUSE's installer
 
 Nothing of openSUSE's software is changed. The ISO gets:
-- `/geckoharbor.json`, an installation profile: MicroOS, plus the GeckoHarbor repository
+- in the installer, a **GeckoHarbor** product: openSUSE's MicroOS product (the same software, storage and boot
+  settings) with GeckoHarbor's name, description and icon, as the only product;
+- `/geckoharbor.json`, an installation profile: the GeckoHarbor product, plus the GeckoHarbor repository
   (`https://geckoharbor.com/repo/`, trusted only with the signing key above) and the `microos-nas` package;
 - in the boot menu, the install entries load that profile.
 
@@ -42,7 +44,7 @@ Each release says which openSUSE installer it was built from. `build-iso.py` bui
 ```
 python3 build-iso.py agama-installer.x86_64-<version>.iso --output GeckoHarbor-x86_64.iso
 ```
-It needs `xorriso` and `checkmedia`, and refuses an Agama ISO that fails its own check (I had a corrupted ISO, and redownloaded a new ISO and it worked, two hours of troubleshooting).
+It needs `xorriso`, `squashfs`, `e2fsprogs` and `checkmedia` (no root), and refuses an Agama ISO that fails its own check (I had a corrupted ISO, and redownloaded a new ISO and it worked, two hours of troubleshooting).
 
 ## Help
 

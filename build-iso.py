@@ -7,6 +7,8 @@ What changes on the Agama ISO (everything else, including BIOS, UEFI/Secure Boot
     trusted only with the GeckoHarbor signing key's fingerprint; microos-nas (and curl, smartmontools) installed by
     Agama like any package; a small post-install step without network access (keep the repository on the new system,
     turn the NAS service on, show the address to open on the login screen).
+  - Agama's product: in the live system, GeckoHarbor (openSUSE's MicroOS product with GeckoHarbor's name, description
+    and icon) replaces the openSUSE products, so Agama shows and selects GeckoHarbor by itself.
   - /boot/grub2/grub.cfg: the ISO's own boot menu, adjusted: the install entries are named GeckoHarbor and load the
     profile (inst.auto=label://<the ISO's volume name>/geckoharbor.json); inst.install=0 so nothing is installed
     until someone chooses the disk, sets the password and clicks Install; inst.finish=stop so it doesn't reboot
@@ -15,7 +17,8 @@ What changes on the Agama ISO (everything else, including BIOS, UEFI/Secure Boot
     openSUSE's signature of the original digest no longer fits and is removed (only openSUSE can sign that).
 
 Usage: build-iso.py AGAMA.iso [--sha256 FILE-or-HASH] [--output GeckoHarbor-x86_64.iso]
-Needs xorriso, and tagmedia/checkmedia (package checkmedia) for the media check.
+Needs xorriso, squashfs (unsquashfs, mksquashfs) and e2fsprogs (debugfs, e2fsck); tagmedia/checkmedia (package
+checkmedia) for the media check. About 10 GB of free space next to the output while it works.
 """
 
 import argparse
@@ -93,7 +96,7 @@ printf '%s\\n\\n' 'GeckoHarbor is installed. Open https://\\4:5443 in a browser 
 """
 
 PROFILE = {
-    "product": {"id": "MicroOS"},
+    "product": {"id": "GeckoHarbor"},
     "software": {
         "packages": ["microos-nas", "curl", "smartmontools"],
         "extraRepositories": [{"alias": "geckoharbor", "name": "GeckoHarbor", "url": GECKOHARBOR_REPO,
@@ -102,6 +105,22 @@ PROFILE = {
     "scripts": {"post": [{"name": "geckoharbor", "chroot": True, "content": POST_SCRIPT}]},
 }
 BOOT_OPTIONS = "inst.install=0 inst.finish=stop"
+
+# Agama's product, in the live system (/usr/share/agama/products.d): openSUSE's MicroOS product with GeckoHarbor's
+# name, description and icon; it becomes the only product, so Agama selects it by itself
+PRODUCTS_DIR = "/usr/share/agama/products.d"
+LOGOS_DIR = "/usr/share/agama/web_ui/assets/logos"
+PRODUCT_ID = "GeckoHarbor"
+PRODUCT_DESCRIPTION = ("A free, open-source NAS for your home or office: openSUSE MicroOS with GeckoHarbor. Pools of "
+                       "disks with snapshots, file sharing, backups and apps, all set up in a browser. MicroOS "
+                       "updates itself safely: every update is a new snapshot you can go back to.")
+LOGO_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="GeckoHarbor">
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="#0c2d2f"/>
+  <g stroke="#5fd0a5" stroke-width="3.4" stroke-linecap="round" fill="none"><path d="M32 37L14.9 28.7"/><path d="M32 37L21.9 20.9"/><path d="M32 37L32.0 18.0"/><path d="M32 37L42.1 20.9"/><path d="M32 37L49.1 28.7"/></g>
+  <g fill="#5fd0a5"><circle cx="14.9" cy="28.7" r="4.8"/><circle cx="21.9" cy="20.9" r="4.8"/><circle cx="32.0" cy="18.0" r="4.8"/><circle cx="42.1" cy="20.9" r="4.8"/><circle cx="49.1" cy="28.7" r="4.8"/><ellipse cx="32" cy="38.5" rx="6.6" ry="6"/></g>
+  <path d="M13 53.5q4.75-3.5 9.5 0t9.5 0t9.5 0t9.5 0" fill="none" stroke="#f2a541" stroke-width="2.6" stroke-linecap="round"/>
+</svg>
+"""
 
 
 def sha256(path):
@@ -119,6 +138,62 @@ def volume_id(iso):
     if not m:
         raise SystemExit("Couldn't read the ISO's volume name")
     return m.group(1)
+
+
+def product_yaml(microos):
+    """GeckoHarbor's product file from openSUSE's MicroOS one: the same software, storage and boot settings; another
+    id, name, description (its translations are dropped, as the file asks when the description changes) and icon."""
+    text, n = re.subn(r"^id: MicroOS\s*$", f"id: {PRODUCT_ID}", microos, count=1, flags=re.M)
+    text, m = re.subn(r"^name: .*$", "name: GeckoHarbor", text, count=1, flags=re.M)
+    text, d = re.subn(r"^description: .*?(?=^icon:)", "description: " + json.dumps(PRODUCT_DESCRIPTION) + "\n", text,
+                      count=1, flags=re.M | re.S)
+    text, i = re.subn(r"^icon: .*$", "icon: GeckoHarbor.svg", text, count=1, flags=re.M)
+    text, t = re.subn(r"^translations:\n.*?(?=^software:)", "", text, count=1, flags=re.M | re.S)
+    if (n, m, d, i, t) != (1, 1, 1, 1, 1) or "\nsoftware:" not in text:
+        raise SystemExit("openSUSE's MicroOS product file has a different layout than expected; the product isn't changed")
+    return "# GeckoHarbor's installer: openSUSE's MicroOS product with GeckoHarbor's name, description and icon\n" + text
+
+
+def add_product(base, work):
+    """The live system with the GeckoHarbor product: squashfs -> ext4 image, changed with debugfs (no root needed),
+    checked with e2fsck, packed again with the same compression and block size. Returns the new squashfs image."""
+    sq_old, tree = work / "squashfs.orig", work / "squash"
+    run(["xorriso", "-osirrox", "on", "-indev", str(base), "-extract", "/boot/x86_64/LiveOS/squashfs.img", str(sq_old)])
+    info = run(["unsquashfs", "-s", str(sq_old)]).stdout
+    comp = re.search(r"^Compression (\w+)", info, re.M).group(1)
+    block = re.search(r"^Block size (\d+)", info, re.M).group(1)
+    run(["unsquashfs", "-no-progress", "-d", str(tree), str(sq_old)])
+    sq_old.unlink()
+    rootfs = tree / "LiveOS" / "rootfs.img"
+    if not rootfs.is_file():
+        raise SystemExit("The live system has no LiveOS/rootfs.img: this Agama ISO has a different layout")
+    dbg = shutil.which("debugfs") or "/sbin/debugfs"
+    listing = run([dbg, "-R", f"ls -p {PRODUCTS_DIR}", str(rootfs)]).stdout
+    others = [l.split("/")[5] for l in listing.splitlines() if l.count("/") >= 6 and l.split("/")[5].endswith(".yaml")]
+    if "microos.yaml" not in others:
+        raise SystemExit(f"No microos.yaml in {PRODUCTS_DIR} of the live system")
+    run([dbg, "-R", f"dump -p {PRODUCTS_DIR}/microos.yaml {work / 'microos.yaml'}", str(rootfs)])
+    (work / "geckoharbor.yaml").write_text(product_yaml((work / "microos.yaml").read_text()))
+    (work / "GeckoHarbor.svg").write_text(LOGO_SVG)
+    cmds = [f"cd {PRODUCTS_DIR}"] + [f"rm {o}" for o in others] + [
+        f"write {work / 'geckoharbor.yaml'} geckoharbor.yaml",
+        "sif geckoharbor.yaml mode 0100644", "sif geckoharbor.yaml uid 0", "sif geckoharbor.yaml gid 0",
+        f"cd {LOGOS_DIR}", f"write {work / 'GeckoHarbor.svg'} GeckoHarbor.svg",
+        "sif GeckoHarbor.svg mode 0100644", "sif GeckoHarbor.svg uid 0", "sif GeckoHarbor.svg gid 0"]
+    (work / "debugfs.cmd").write_text("\n".join(cmds) + "\n")
+    run([dbg, "-w", "-f", str(work / "debugfs.cmd"), str(rootfs)])
+    after = run([dbg, "-R", f"ls -p {PRODUCTS_DIR}", str(rootfs)]).stdout
+    names = [l.split("/")[5] for l in after.splitlines() if l.count("/") >= 6 and l.split("/")[5].endswith(".yaml")]
+    if names != ["geckoharbor.yaml"]:
+        raise SystemExit(f"The live system's products are {names}, not just geckoharbor.yaml")
+    fsck = subprocess.run([shutil.which("e2fsck") or "/sbin/e2fsck", "-fn", str(rootfs)], capture_output=True, text=True)
+    if fsck.returncode != 0:
+        raise SystemExit("The changed live system failed its file system check:\n" + fsck.stdout[-2000:])
+    sq_new = work / "squashfs.img"
+    run(["mksquashfs", str(tree), str(sq_new), "-comp", comp, "-b", block, "-all-root", "-noappend", "-no-progress", "-quiet"])
+    shutil.rmtree(tree)
+    print(f"Agama: GeckoHarbor is the only product ({', '.join(o[:-5] for o in others)} removed); live system packed again ({comp})")
+    return sq_new
 
 
 def patch_grub(text, label):
@@ -150,7 +225,7 @@ def main():
     base = a.agama_iso.resolve()
     if not base.is_file():
         ap.error("Give the Agama ISO as a local file")
-    for tool in ("xorriso",):
+    for tool in ("xorriso", "unsquashfs", "mksquashfs"):
         if not shutil.which(tool):
             ap.error(f"{tool} is needed")
     snap = re.search(r"Snapshot(\d{8})", base.name)
@@ -189,10 +264,12 @@ def main():
         (work / "grub.cfg").write_text(grub)
         (work / "geckoharbor.json").write_text(json.dumps(PROFILE, indent=2) + "\n")
         print(f"Boot menu: {n} install entries load /geckoharbor.json from {label}")
+        squash = add_product(base, work)
         image = work / "out.iso"
         run(["xorriso", "-indev", str(base), "-outdev", str(image), "-boot_image", "any", "replay",
              "-map", str(work / "geckoharbor.json"), "/geckoharbor.json",
-             "-map", str(work / "grub.cfg"), "/boot/grub2/grub.cfg", "-commit", "-end"])
+             "-map", str(work / "grub.cfg"), "/boot/grub2/grub.cfg",
+             "-map", str(squash), "/boot/x86_64/LiveOS/squashfs.img", "-commit", "-end"])
         # the media check: a fresh digest; openSUSE's signature of the old one can't fit any more
         if shutil.which("tagmedia"):
             old = run(["tagmedia", "--show", str(base)]).stdout
