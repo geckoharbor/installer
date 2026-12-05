@@ -42,7 +42,7 @@ Each release says which openSUSE installer it was built from. `build-iso.py` bui
 ```
 python3 build-iso.py agama-installer.x86_64-<version>.iso --output GeckoHarbor-x86_64.iso
 ```
-It needs `xorriso` and `checkmedia`, and refuses an Agama ISO that fails its own check.
+It needs `xorriso` and `checkmedia`, and refuses an Agama ISO that fails its own check (I had a corrupted ISO, and redownloaded a new ISO and it worked, two hours of troubleshooting).
 
 ## Help
 
