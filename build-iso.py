@@ -9,7 +9,7 @@ What changes on the Agama ISO (everything else, including BIOS, UEFI/Secure Boot
     turn the NAS service on, name it geckoharbor instead of the installer's "agama", show the address to open on
     the login screen).
   - Agama's product: in the live system, GeckoHarbor (openSUSE's MicroOS product with GeckoHarbor's name, description
-    and icon) replaces the openSUSE products, so Agama shows and selects GeckoHarbor by itself; the live system is
+    and icon; its internal ID stays MicroOS) replaces the openSUSE products, so Agama shows and selects GeckoHarbor by itself; the live system is
     named geckoharbor, so Agama's System name is geckoharbor (not the temporary "agama"), also on the network
     (geckoharbor.local for a remote install).
   - /boot/grub2/grub.cfg: the ISO's own boot menu, adjusted: the install entries are named GeckoHarbor and load the
@@ -103,7 +103,7 @@ printf '%s\\n\\n' 'GeckoHarbor is installed. Open https://\\4:5443 in a browser 
 """
 
 PROFILE = {
-    "product": {"id": "GeckoHarbor"},
+    "product": {"id": "MicroOS"},       # openSUSE's own product ID, kept: only the name, description and icon change
     "software": {
         "packages": ["microos-nas", "curl", "smartmontools"],
         "extraRepositories": [{"alias": "geckoharbor", "name": "GeckoHarbor", "url": GECKOHARBOR_REPO,
@@ -117,7 +117,7 @@ BOOT_OPTIONS = "inst.install=0 inst.finish=stop"
 # name, description and icon; it becomes the only product, so Agama selects it by itself
 PRODUCTS_DIR = "/usr/share/agama/products.d"
 LOGOS_DIR = "/usr/share/agama/web_ui/assets/logos"
-PRODUCT_ID = "GeckoHarbor"
+PRODUCT_ID = "MicroOS"           # internal ID, kept as openSUSE has it (the backend and profiles know it by this)
 HOSTNAME = "geckoharbor"         # the live system's name, so Agama's System name is geckoharbor (not "agama")
 PRODUCT_DESCRIPTION = ("A free, open-source NAS for your home or office: openSUSE MicroOS with GeckoHarbor. Pools of "
                        "disks with snapshots, file sharing, backups and apps, all set up in a browser. MicroOS "
@@ -149,9 +149,11 @@ def volume_id(iso):
 
 
 def product_yaml(microos):
-    """GeckoHarbor's product file from openSUSE's MicroOS one: the same software, storage and boot settings; another
-    id, name, description (its translations are dropped, as the file asks when the description changes) and icon."""
-    text, n = re.subn(r"^id: MicroOS\s*$", f"id: {PRODUCT_ID}", microos, count=1, flags=re.M)
+    """GeckoHarbor's product file from openSUSE's MicroOS one: the same id (internal, unchanged), software, storage
+    and boot settings; only what people see changes: name, description (its translations are dropped, as the file
+    asks when the description changes) and icon."""
+    n = len(re.findall(rf"^id: {PRODUCT_ID}\s*$", microos, flags=re.M))
+    text = microos
     text, m = re.subn(r"^name: .*$", "name: GeckoHarbor", text, count=1, flags=re.M)
     text, d = re.subn(r"^description: .*?(?=^icon:)", "description: " + json.dumps(PRODUCT_DESCRIPTION) + "\n", text,
                       count=1, flags=re.M | re.S)

@@ -7,9 +7,9 @@ package, program or boot loader is changed. This page lists every change, where 
 | On the ISO | Change | Code |
 |---|---|---|
 | `/geckoharbor.json` (new) | The installation profile Agama loads | [`PROFILE`](build-iso.py#L105), [`POST_SCRIPT`](build-iso.py#L71) |
-| `/boot/grub2/grub.cfg` | Install entries renamed and given boot options | [`patch_grub()`](build-iso.py#L214), [`BOOT_OPTIONS`](build-iso.py#L114) |
-| `/boot/x86_64/LiveOS/squashfs.img` | The live system: GeckoHarbor product, logo, host name | [`add_product()`](build-iso.py#L165), [`product_yaml()`](build-iso.py#L151) |
-| Media check digest | A new SHA-256 digest; openSUSE's signature removed | [`main()`](build-iso.py#L289) |
+| `/boot/grub2/grub.cfg` | Install entries renamed and given boot options | [`patch_grub()`](build-iso.py#L216), [`BOOT_OPTIONS`](build-iso.py#L114) |
+| `/boot/x86_64/LiveOS/squashfs.img` | The live system: GeckoHarbor product, logo, host name | [`add_product()`](build-iso.py#L167), [`product_yaml()`](build-iso.py#L151) |
+| Media check digest | A new SHA-256 digest; openSUSE's signature removed | [`main()`](build-iso.py#L291) |
 
 ## 1. The live system (what runs from the USB stick)
 
@@ -21,19 +21,20 @@ the same compression and block size. The build stops if the layout isn't what it
 
 - **File:** `/usr/share/agama/products.d/geckoharbor.yaml` (new). Every other `*.yaml` in that folder is removed
   (openSUSE's Tumbleweed, Leap, MicroOS and other products).
-- **What it is:** openSUSE's own `microos.yaml`, copied by [`product_yaml()`](build-iso.py#L151) with only these
-  fields changed:
+- **What it is:** openSUSE's own `microos.yaml`, copied by [`product_yaml()`](build-iso.py#L151). Only what people
+  see is changed; internal identifiers keep openSUSE's values:
 
   | Field | openSUSE | GeckoHarbor |
   |---|---|---|
-  | `id` | `MicroOS` | `GeckoHarbor` |
+  | `id` (internal) | `MicroOS` | `MicroOS`, unchanged |
   | `name` | openSUSE MicroOS | `GeckoHarbor` |
   | `description` | MicroOS's text | [`PRODUCT_DESCRIPTION`](build-iso.py#L122) |
   | `icon` | MicroOS's icon | `GeckoHarbor.svg` |
   | `translations` | translated descriptions | removed: they would describe MicroOS, not GeckoHarbor |
 
-  The software, storage (btrfs, snapshots, read-only root) and boot settings stay exactly as openSUSE's MicroOS
-  product has them. The build refuses to go on if any of those five fields isn't found exactly once.
+  The software, storage (btrfs, snapshots, read-only root) and boot settings, and `base_product: MicroOS` (what
+  libzypp and the repositories use), stay exactly as openSUSE's MicroOS product has them. The build refuses to go on
+  if any of these fields isn't found exactly once.
 - **Why:** with one product, Agama selects it by itself and shows GeckoHarbor instead of a product list.
 
 ### 1b. The product's icon
@@ -44,7 +45,7 @@ the same compression and block size. The build stops if the layout isn't what it
 ### 1c. The live system's host name
 
 - **File:** `/etc/hostname` in the live system, replaced with `geckoharbor` ([`HOSTNAME`](build-iso.py#L121); the
-  `cd /etc` / `rm hostname` / `write` commands in [`add_product()`](build-iso.py#L193)).
+  `cd /etc` / `rm hostname` / `write` commands in [`add_product()`](build-iso.py#L195)).
 - **Before:** the live system called itself `agama`. Agama shows that under **System name**, and the installed NAS
   could keep it.
 - **After:** Agama shows `geckoharbor`. A remote install can reach the installer at `geckoharbor.local`.
@@ -52,7 +53,7 @@ the same compression and block size. The build stops if the layout isn't what it
 
 ## 2. The boot menu
 
-- **File:** `/boot/grub2/grub.cfg`, the ISO's own boot menu ([`patch_grub()`](build-iso.py#L214)). Every line that
+- **File:** `/boot/grub2/grub.cfg`, the ISO's own boot menu ([`patch_grub()`](build-iso.py#L216)). Every line that
   isn't listed here is left as it was.
 - **Changes:**
   - In each `menuentry` title, `openSUSE` becomes `GeckoHarbor` (for example **Install GeckoHarbor**).
@@ -73,7 +74,7 @@ the same compression and block size. The build stops if the layout isn't what it
 
 A new file at the top of the ISO, written from [`PROFILE`](build-iso.py#L105):
 
-- **`product.id`:** `GeckoHarbor`, the product from 1a.
+- **`product.id`:** `MicroOS`, openSUSE's own product ID: the product from 1a, which shows as GeckoHarbor.
 - **`software.extraRepositories`:** the GeckoHarbor repository, `https://geckoharbor.com/repo/`, with
   `gpgFingerprints: [FF769ED91D08224CBCB0B86260AFCBAD14A63025]`. Agama adds it itself and trusts only that key.
 - **`software.packages`:**
@@ -112,7 +113,7 @@ A new file at the top of the ISO, written from [`PROFILE`](build-iso.py#L105):
 ## 5. The media check
 
 openSUSE stamps a digest into its ISO and signs it, so **Check Medium & Install** can find a damaged stick. Changing
-any file changes that digest, so ([`main()`](build-iso.py#L289)):
+any file changes that digest, so ([`main()`](build-iso.py#L291)):
 
 - **Before building:** `checkmedia` checks the Agama ISO against openSUSE's signed digest, and the build refuses a
   damaged or altered ISO. Otherwise the new digest would hide the damage. An optional `--sha256` also compares the
@@ -127,6 +128,9 @@ any file changes that digest, so ([`main()`](build-iso.py#L289)):
 
 ## What stays openSUSE's
 
+- Internal identifiers: the product ID (`MicroOS`), `base_product`, the ISO's volume name, the profile's keys, and
+  Agama's D-Bus and API names. Only labels people see (product name, description, icon, boot menu titles) say
+  GeckoHarbor.
 - Every package in the live system and on the installed system, including Agama itself, the kernel, GRUB and
   shim.
 - The partitioning, btrfs snapshots, read-only root and transactional updates of MicroOS.
