@@ -1,7 +1,8 @@
 # What build-iso.py changes on openSUSE's Agama ISO
 
 The GeckoHarbor installer is openSUSE's Agama installer ISO with a few files added or replaced. No openSUSE
-package, program or boot loader is changed. This page lists every change, where it is made in
+package, program or boot loader is changed. It is not an official openSUSE or Agama build (see the
+[README](README.md#credits-and-licenses)). This page lists every change, where it is made in
 [`build-iso.py`](build-iso.py), and why.
 
 | On the ISO | Change | Code |

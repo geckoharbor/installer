@@ -1,8 +1,14 @@
 # GeckoHarbor installer
 
 The installer ISO for [GeckoHarbor](https://geckoharbor.com), a free, open-source NAS built on openSUSE MicroOS.
-It is openSUSE's own installer (Agama) with one addition: it installs MicroOS together with GeckoHarbor, so the NAS
-is ready to set up in a browser when it starts.
+It is based on openSUSE's installer, [Agama](https://github.com/agama-project/agama), with one addition: it
+installs MicroOS together with GeckoHarbor, so the NAS is ready to set up in a browser when it starts.
+
+> **This is not an official openSUSE or Agama build.** It is made by the GeckoHarbor project from openSUSE's
+> published Agama ISO, with the changes listed in [AGAMA-CHANGES.md](AGAMA-CHANGES.md). It is not made, tested,
+> endorsed or supported by openSUSE, SUSE or the Agama developers. Please report problems with it to GeckoHarbor
+> (see [Help](#help)), not to openSUSE or the Agama project. For openSUSE's own installer, go to
+> [get.opensuse.org](https://get.opensuse.org).
 
 **Download:** the newest ISO is under [Releases](https://github.com/geckoharbor/installer/releases/latest).
 
@@ -62,4 +68,16 @@ Questions and problems: [r/GeckoHarbor](https://www.reddit.com/r/GeckoHarbor/) a
 [guide](https://geckoharbor.com/docs/). Security problems: please report them privately, see
 [geckoharbor.com/security](https://geckoharbor.com/security/).
 
-License: GPL-3.0-or-later (`build-iso.py`). openSUSE's installer is under its own licenses.
+## Credits and licenses
+
+- **Agama**, the installer this ISO is based on, is developed by the Agama project
+  ([github.com/agama-project/agama](https://github.com/agama-project/agama)) and licensed under GPL-2.0-only.
+  The ISO contains openSUSE's Agama packages unchanged.
+- **openSUSE MicroOS** and every other package in the ISO and on the installed system come from openSUSE, each
+  under its own license. Their source code is published by openSUSE: the Agama installer image in the Open Build
+  Service project [systemsmanagement:Agama:Release](https://build.opensuse.org/project/show/systemsmanagement:Agama:Release),
+  and the packages in openSUSE's source repositories. Each release here names the exact Agama ISO it was built from.
+- **GeckoHarbor's additions** (`build-iso.py`, the installation profile and the product description and icon it
+  adds) are licensed under GPL-3.0-or-later.
+- openSUSE and the openSUSE logo are trademarks of SUSE LLC. They are used here only to say what GeckoHarbor is
+  built on; GeckoHarbor is not affiliated with or endorsed by openSUSE or SUSE.
