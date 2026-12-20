@@ -38,9 +38,17 @@ is ready to set up in a browser when it starts.
 Nothing of openSUSE's software is changed. The ISO gets:
 - in the installer, a **GeckoHarbor** product: openSUSE's MicroOS product (the same software, storage and boot
   settings) with GeckoHarbor's name, description and icon, as the only product;
-- `/geckoharbor.json`, an installation profile: the GeckoHarbor product, plus the GeckoHarbor repository
-  (`https://geckoharbor.com/repo/`, trusted only with the signing key above) and the `microos-nas` package;
-- in the boot menu, the install entries load that profile.
+- the live system named `geckoharbor` instead of `agama`, so Agama's System name is `geckoharbor`;
+- `/geckoharbor.json`, an installation profile: the GeckoHarbor product, the GeckoHarbor repository
+  (`https://geckoharbor.com/repo/`, trusted only with the signing key above) and the `microos-nas`, `curl` and
+  `smartmontools` packages, plus a short post-install script. The script keeps the repository and the key, turns
+  the NAS service on, names the NAS `geckoharbor` when it would otherwise be `agama`, `localhost` or nameless, and
+  shows the address to open on the login screen;
+- in the boot menu, the install entries are named GeckoHarbor and load that profile, without installing anything
+  until you click Install, and without rebooting into the installer afterwards;
+- a fresh media-check digest, so **Check Medium & Install** still works.
+
+Every change, with the code that makes it: [AGAMA-CHANGES.md](AGAMA-CHANGES.md).
 
 Each release says which openSUSE installer it was built from. `build-iso.py` builds it yourself from an Agama ISO:
 ```
